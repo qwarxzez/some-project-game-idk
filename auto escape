@@ -1,0 +1,84 @@
+local Players = game:GetService("Players")
+local plr = Players.LocalPlayer
+
+local Safezone
+local prompt
+
+local function updateRefs()
+local sublevel = workspace:FindFirstChild("Sublevel")
+if not sublevel then return false end
+
+local exit = sublevel:FindFirstChild("Exit")
+if not exit then return false end
+local sz = exit:FindFirstChild("Safezone")
+if not sz then return false end
+Safezone = sz
+prompt = sz:FindFirstChildOfClass("ProximityPrompt")
+if not prompt then 
+for _, desc in ipairs(sz:GetDescendants()) do
+if desc:IsA("ProximityPrompt") then
+prompt = desc
+break
+end
+end
+end
+return prompt ~= nil
+end
+
+local function teleportToSafezone()
+local char = plr.Character
+if not char then return end
+local hrp = char:FindFirstChild("HumanoidRootPart")
+if not hrp then return end
+if not Safezone then return end
+hrp.CFrame = Safezone.CFrame + Vector3.new(0, 3, 0)
+end
+
+local function firePrompt()
+if not Safezone or not prompt then return end
+local char = plr.Character
+if not char then return end
+local hrp = char:FindFirstChild("HumanoidRootPart")
+if not hrp then return end
+
+local dist = (hrp.Position - Safezone.Position).Magnitude
+if dist > prompt.MaxActivationDistance then 
+teleportToSafezone()
+task.wait(0.1)
+end
+
+local camera = workspace.CurrentCamera
+if camera then
+local target = CFrame.lookAt(camera.CFrame.Position, Safezone.Position + Vector3.new(0, 2, 0))
+camera.CFrame = camera.CFrame:Lerp(target, 0.15)
+end
+task.wait(0.1)
+
+prompt:InputHoldBegin()
+task.wait(4)
+prompt:InputHoldEnd()
+end
+
+if not updateRefs() then
+warn("prompt not found!")
+return
+end
+
+teleportToSafezone()
+task.wait(0.2)
+firePrompt()
+
+task.spawn(function()
+while task.wait(1.2) do
+if not workspace:FindFirstChild("Sublevel") then break end
+updateRefs()
+firePrompt()
+end
+end)
+
+plr.CharacterAdded:Connect(function()
+task.wait(0.5)
+updateRefs()
+teleportToSafezone()
+firePrompt()
+end)
