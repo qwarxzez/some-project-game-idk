@@ -1,3 +1,4 @@
+-- dont move ur camera after executing and enter sublevel first
 local Players = game:GetService("Players")
 local plr = Players.LocalPlayer
 
